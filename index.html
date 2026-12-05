@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>રસીદ જનરેટર – અમદાવાદ કલેક્શન કમિટી</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#22261f;--mute:#6b706a;--line:#d9ded7;--teal:#436161;--teald:#334c4c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171b18;--card:#222823;--ink:#e8ece6;--mute:#9aa39a;--line:#39423a;--teal:#7fa5a5;--teald:#9fc0c0}}
+:root[data-theme="dark"]{--bg:#171b18;--card:#222823;--ink:#e8ece6;--mute:#9aa39a;--line:#39423a;--teal:#7fa5a5;--teald:#9fc0c0}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Gujarati',system-ui,sans-serif;font-size:15px}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:0 0 2px;color:var(--teal)}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+label:first-child{margin-top:0}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.chip{padding:9px 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+button.b{padding:12px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.b.o{background:transparent;color:var(--teal)}
+.cv{overflow-x:auto}
+canvas{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:6px}
+.st{font-size:12.5px;color:var(--mute);margin:8px 0 0;min-height:1em}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="wrap" id="lock">
+  <h1>🔒 રસીદ જનરેટર</h1>
+  <p class="sub">અમદાવાદ કલેક્શન કમિટી – ફક્ત અધિકૃત કલેક્ટર માટે</p>
+  <div class="card">
+    <label>તમારો અંગત એક્સેસ કોડ</label>
+    <input id="code" type="text" placeholder="01-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="remember" type="checkbox" style="width:auto"> આ ફોન પર યાદ રાખો (ફક્ત તમારા પોતાના ફોન પર)</label>
+    <button class="b" id="unlock" type="button" style="width:100%;margin-top:12px">ખોલો</button>
+    <p class="st" id="lockMsg"></p>
+    <p class="st">iPhone: લિંક WhatsApp ની અંદર નહીં, Safari માં ખોલો (લિંક કૉપી કરી Safari માં પેસ્ટ કરો).</p>
+    <p class="st">આ કોડ તમારા માટે અંગત છે. બીજાને આપશો નહીં – આ કોડથી બનેલી દરેક રસીદ તમારા નામે ગણાશે.</p>
+  </div>
+</div>
+<div class="wrap" id="app" hidden>
+  <h1>🧾 રસીદ જનરેટર</h1>
+  <p class="sub">અમદાવાદ કલેક્શન કમિટી – તુરંત રસીદ બનાવો, PDF ડાઉનલોડ કરો અથવા WhatsApp પર મોકલો</p>
+
+  <div class="card">
+    <label>સભ્યનું નામ *</label>
+    <input id="name" type="text" placeholder="સભ્યનું પૂરું નામ" autocomplete="off">
+    <label>મોબાઇલ નંબર (WhatsApp માટે, વૈકલ્પિક)</label>
+    <input id="phone" type="tel" inputmode="numeric" placeholder="9876543210">
+
+    <label>કયા મહિના માટે (એક કરતાં વધુ પસંદ કરી શકાય)</label>
+    <select id="year"></select>
+    <div class="chips" id="chips"></div>
+    <p class="st" id="monthsTxt"></p>
+
+    <div class="row">
+      <div><label>રકમ (₹) *</label><input id="amount" type="number" inputmode="numeric" min="0" step="1"></div>
+      <div><label>વસૂલાતની તારીખ</label><input id="date" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label>ચુકવણી રીત</label><select id="mode"><option>રોકડ</option><option>UPI</option><option>બેંક ટ્રાન્સફર</option><option>ચેક</option></select></div>
+      <div><label>રસીદ નં.</label><input id="no" type="text" inputmode="numeric" placeholder="દા.ત. 15" autocomplete="off"></div>
+    </div>
+    <label>રકમ અક્ષરમાં (આપોઆપ બને છે, જરૂર પડે તો સુધારો)</label>
+    <input id="words" type="text">
+    <label>વસૂલ કરનાર (તમારા કોડ પરથી નક્કી – બદલી શકાતું નથી)</label>
+    <input id="collector" type="text" readonly>
+
+    <label>રિમાર્ક્સ (વૈકલ્પિક – રસીદ પર છપાશે)</label>
+    <input id="remarks" type="text" maxlength="80" placeholder="દા.ત. બાકી રકમ / ખાસ નોંધ">
+
+    <div class="btns">
+      <button class="b" id="dl">PDF ડાઉનલોડ</button>
+      <button class="b o" id="share">WhatsApp પર મોકલો</button>
+    </div>
+    <button class="b o" id="next" style="width:100%;margin-top:8px">આગળની રસીદ (નવું ફોર્મ)</button>
+    <p class="st" id="status"></p>
+    <div id="out" hidden style="margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:12px">
+      <div style="font-weight:700;color:var(--teal)">✔ રસીદ તૈયાર છે</div>
+      <div class="st" id="outName"></div>
+      <img id="outImg" alt="રસીદ" style="width:100%;border:1px solid var(--line);border-radius:6px;margin-top:8px">
+      <button class="b" id="outShare" type="button" style="width:100%;margin-top:8px">📤 શેર કરો / Files માં સેવ કરો</button>
+      <a id="openPdf" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);font-weight:700">👁 PDF ખોલો</a>
+      <button class="b o" id="outImgShare" type="button" style="width:100%;margin-top:8px">🖼 ફોટો તરીકે શેર કરો</button>
+      <a id="outWa" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);font-weight:700">💬 WhatsApp પર ટેક્સ્ટ રસીદ મોકલો</a>
+      <p class="st" id="outMsg" style="color:var(--ink)"></p>
+      <p class="st">શેર ન ચાલે તો "PDF ખોલો" દબાવો અને ખુલેલા પેજમાં શેર આઇકોનથી "Save to Files" પસંદ કરો. અથવા ઉપરના ફોટા પર લાંબો સમય દબાવી ફોટો સેવ કરો.</p>
+    </div>
+  </div>
+
+  <div class="card cv"><canvas id="cv" width="1200" height="560"></canvas></div>
+
+  <div class="card">
+    <details><summary>રસીદ ચકાસણી (રસીદ સાચી છે કે નહીં)</summary>
+      <label>કલેક્ટરનો એક્સેસ કોડ</label><input id="vcode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label>રસીદ નં.</label><input id="vno" type="text">
+      <label>સભ્યનું નામ</label><input id="vname" type="text">
+      <label>રકમ (₹)</label><input id="vamt" type="number" inputmode="numeric">
+      <label>તારીખ (રસીદ પ્રમાણે, દા.ત. 02/12/2026)</label><input id="vdate" type="text">
+      <label>રસીદ પરનો ચકાસણી કોડ</label><input id="vtag" type="text" autocapitalize="characters" autocomplete="off">
+      <button class="b o" id="vgo" type="button" style="width:100%;margin-top:10px">ચકાસો</button>
+      <p class="st" id="vres"></p>
+    </details>
+    <button class="b o" id="lockBtn" type="button" style="width:100%;margin-top:12px">🔒 લૉક કરો</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const W=1200,H=560,K=2;
+const FONT='"Noto Sans Gujarati","Shruti","Nirmala UI",sans-serif';
+const MONTHS=['જાન્યુઆરી','ફેબ્રુઆરી','માર્ચ','એપ્રિલ','મે','જૂન','જુલાઈ','ઓગસ્ટ','સપ્ટેમ્બર','ઓક્ટોબર','નવેમ્બર','ડિસેમ્બર'];
+const sel=new Set();
+let ME=null,CODE='',TAGN=0,LASTIMG='',OUTB=null,OUTN='',OUTURL='',LASTV=null,OUTF=null,OUTIMG=null;
+/* Ahmedabad collectors – ids 01-11 */
+const ROSTER=[{"id":"01","n":"Mannan Vhora","salt":"0ce2614e1f1fef33031b4f4ec85877f1","h":"00f39cf4a04a33c52077d8784e4d9309b9802477ed925fe6fd49795b6e464990"},{"id":"02","n":"Abdul Latif Vhora","salt":"8ec6d51a2b375a7fdc772789fb8d7d43","h":"7920d755d102b87250c2f5eeee5ea0f2163a57ad44a9c761380671920cf70218"},{"id":"03","n":"Shadab Ahmed Vhora","salt":"91dfefa4a4636beee33402583b0a89a8","h":"a15760d520bc3e87614fda596b52896ee47dbb1b4c0b7a7d702bf54d5dfaf13c"},{"id":"04","n":"Khaliqurrehman Vhora","salt":"f22b68c54f9effabe28f58d7cd98369c","h":"43365327b066b907e685861c2f64c501fd2ce3c1675d27b70b8cbb3294a5b6b8"},{"id":"05","n":"Mohammed Umesh Vhora","salt":"dd9f497bc3af03e5689ebe37c4120c15","h":"4bf1b4eb640f2705b90f999a2af75b76e278d78cef74423c0c65579439833f70"},{"id":"06","n":"Mohammed Safvan Vhora","salt":"0b73e30fef783d7ef5e3d061486a1f44","h":"c87e10016c87179248b2b77ec4a699c0c51cb421f827498ad90ce8188a9138f8"},{"id":"07","n":"Abdul Wahab Qazi","salt":"30773683f83fb5a6579ae1cf12134d75","h":"4ada67735f8d08716a83b7097f4b95f347c6c43d7e50f027a435646b9179fcba"},{"id":"08","n":"Mohammed Salik Vhora","salt":"6eeaee746373eb788d0c59f44e87cc06","h":"4d0bec1e2b5d2dd41a67ea256830bfcc31b7cd6cf4f37859437c36ccb1b20aa6"},{"id":"09","n":"Atiqurrehman Vhora","salt":"02d94689d533a5bafe7bb28b1396b3a8","h":"f4bb685329ce4c108a2dc27ee279aee1c48cc6bf6c91fd51e874c874238e971d"},{"id":"10","n":"Taushif Ahmed Vhora","salt":"b97ede87a370f3af0bf1ff206109d152","h":"b4b2824862150a89fb82517f7d498b9e788514367848273e1cf510f0a83f7248"},{"id":"11","n":"Mohammed Rizwan Vhora","salt":"a4f825f17592755f9b290628c9cf6b1a","h":"18522519c11236054becd37ee419077a13f2a821dfa78b8ad6f4b7b074893ce5"}];
+const enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function tagCalc(code,no,name,amt,date){
+  const key=await crypto.subtle.importKey('raw',enc.encode(code),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode([no,name,Number(amt)||0,date].join('|'))));
+  let s='';for(let i=0;i<8;i++)s+=B32[sig[i]%32];
+  return s.slice(0,4)+'-'+s.slice(4);
+}
+async function tagOf(v){
+  if(!CODE||!v.name||!(v.amt>0)||!v.no.trim()||v.no.trim()===CFG.prefix)return '';
+  try{return await tagCalc(CODE,v.no.trim(),v.name,v.amt,v.date)}catch(e){return ''}
+}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---- Gujarati number words ---- */
+const U=['','એક','બે','ત્રણ','ચાર','પાંચ','છ','સાત','આઠ','નવ','દસ','અગિયાર','બાર','તેર','ચૌદ','પંદર','સોળ','સત્તર','અઢાર','ઓગણીસ','વીસ','એકવીસ','બાવીસ','ત્રેવીસ','ચોવીસ','પચ્ચીસ','છવ્વીસ','સત્તાવીસ','અઠ્ઠાવીસ','ઓગણત્રીસ','ત્રીસ','એકત્રીસ','બત્રીસ','તેત્રીસ','ચોત્રીસ','પાંત્રીસ','છત્રીસ','સાડત્રીસ','આડત્રીસ','ઓગણચાલીસ','ચાલીસ','એકતાલીસ','બેતાલીસ','તેતાલીસ','ચુમ્માલીસ','પિસ્તાલીસ','છેતાલીસ','સુડતાલીસ','અડતાલીસ','ઓગણપચાસ','પચાસ','એકાવન','બાવન','ત્રેપન','ચોપન','પંચાવન','છપ્પન','સત્તાવન','અઠ્ઠાવન','ઓગણસાઠ','સાઠ','એકસઠ','બાસઠ','ત્રેસઠ','ચોસઠ','પાંસઠ','છાસઠ','સડસઠ','અડસઠ','અગણોસિત્તેર','સિત્તેર','એકોતેર','બોતેર','તોતેર','ચુમોતેર','પંચોતેર','છોતેર','સિત્યોતેર','અઠ્યોતેર','ઓગણએંસી','એંસી','એક્યાસી','બ્યાસી','ત્યાસી','ચોર્યાસી','પંચાસી','છ્યાસી','સત્યાસી','અઠ્યાસી','નેવ્યાસી','નેવું','એકાણું','બાણું','ત્રાણું','ચોરાણું','પંચાણું','છન્નું','સત્તાણું','અઠ્ઠાણું','નવ્વાણું'];
+const HUN=['','એકસો','બસો','ત્રણસો','ચારસો','પાંચસો','છસો','સાતસો','આઠસો','નવસો'];
+function words(n){
+  n=Math.floor(n);if(n<=0)return '';
+  const p=[];
+  const cr=Math.floor(n/1e7);n%=1e7;
+  const la=Math.floor(n/1e5);n%=1e5;
+  const th=Math.floor(n/1e3);n%=1e3;
+  const hu=Math.floor(n/100),rest=n%100;
+  if(cr)p.push(U[cr]||words(cr),'કરોડ');
+  if(la)p.push(U[la],'લાખ');
+  if(th)p.push(U[th],'હજાર');
+  if(hu)p.push(HUN[hu]);
+  if(rest)p.push(U[rest]);
+  return p.join(' ');
+}
+const amtWords=a=>a>0?'અંકે રૂપિયા '+words(a)+' પૂરા':'';
+
+/* ---- helpers ---- */
+const fmtDate=v=>{if(!v)return '';const[y,m,d]=v.split('-');return `${d}/${m}/${y}`};
+const fmtAmt=a=>'₹ '+(Number(a)||0).toLocaleString('en-IN')+'/-';
+function monthsText(){
+  const keys=[...sel].sort();if(!keys.length)return '';
+  const by={};keys.forEach(k=>{const[y,m]=k.split('-');(by[y]=by[y]||[]).push(MONTHS[+m-1])});
+  return Object.keys(by).map(y=>by[y].join(', ')+' '+y).join(' | ');
+}
+function buildChips(){
+  const y=$('year').value;$('chips').innerHTML='';
+  MONTHS.forEach((m,i)=>{
+    const k=y+'-'+String(i+1).padStart(2,'0');
+    const b=document.createElement('button');b.type='button';b.className='chip'+(sel.has(k)?' on':'');b.textContent=m;
+    b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);b.classList.toggle('on');refresh()};
+    $('chips').appendChild(b);
+  });
+}
+function wrap(ctx,text,maxW){
+  const out=[];let line='';
+  text.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});
+  if(line)out.push(line);return out;
+}
+function vals(){
+  const a=Number($('amount').value)||0;
+  return{org:CFG.org,orgSub:CFG.sub,no:$('no').value,date:fmtDate($('date').value),name:$('name').value.trim(),
+    purpose:CFG.purpose,months:monthsText(),amt:a,words:$('words').value,mode:$('mode').value,collector:ME?ME.n:'',remarks:$('remarks').value.trim()};
+}
+
+/* ---- drawing ---- */
+function draw(ctx,v){
+  ctx.save();ctx.scale(K,K);
+  const INK='#22261f',T='#436161',L='#9aa89a';
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=T;ctx.lineWidth=5;ctx.strokeRect(10,10,W-20,H-20);
+  ctx.lineWidth=1.5;ctx.strokeRect(20,20,W-40,H-40);
+  ctx.textBaseline='alphabetic';ctx.textAlign='center';
+  ctx.fillStyle=T;ctx.font=`700 36px ${FONT}`;ctx.fillText(v.org,W/2,72,W-100);
+  ctx.font=`400 21px ${FONT}`;ctx.fillText(v.orgSub,W/2,102,W-100);
+  // title pill
+  ctx.fillStyle=T;ctx.beginPath();ctx.roundRect?ctx.roundRect(W/2-130,116,260,46,23):ctx.rect(W/2-130,116,260,46);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font=`700 28px ${FONT}`;ctx.fillText('કાચી રસીદ',W/2,150);
+  ctx.textAlign='left';ctx.fillStyle=INK;
+  const lab=(t,x,y)=>{ctx.fillStyle=T;ctx.font=`700 23px ${FONT}`;ctx.fillText(t,x,y);return x+ctx.measureText(t).width+10};
+  const val=(t,x,y,max)=>{ctx.fillStyle=INK;ctx.font=`600 25px ${FONT}`;ctx.fillText(t,x,y,max)};
+  const ul=(x1,x2,y)=>{ctx.strokeStyle=L;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x1,y+8);ctx.lineTo(x2,y+8);ctx.stroke();ctx.setLineDash([])};
+  // no / date
+  let x=lab('રસીદ નં.:',50,198);val(v.no,x,198,300);
+  ctx.textAlign='right';ctx.fillStyle=T;ctx.font=`700 23px ${FONT}`;
+  ctx.fillStyle=INK;ctx.font=`600 25px ${FONT}`;ctx.fillText(v.date||'',W-50,198);
+  ctx.fillStyle=T;ctx.font=`700 23px ${FONT}`;ctx.fillText('તારીખ:',W-50-ctx.measureText(v.date||'').width-12,198);
+  ctx.textAlign='left';
+  // name
+  x=lab('જનાબ / સભ્યનું નામ:',50,250);val(v.name,x,250,W-50-x);ul(x,W-50,250);
+  // purpose + months
+  x=lab(v.purpose+':',50,302);
+  ctx.font=`600 25px ${FONT}`;
+  const lines=wrap(ctx,v.months,W-50-x);
+  const shown=lines.slice(0,2);
+  shown.forEach((ln,i)=>{val(ln,x,302+i*36,W-50-x);ul(x,W-50,302+i*36)});
+  let yb=302+(shown.length-1)*36;
+  // amount
+  yb+=58;
+  ctx.fillStyle='#eef3ee';ctx.fillRect(50,yb-34,250,48);ctx.strokeStyle=T;ctx.lineWidth=2;ctx.strokeRect(50,yb-34,250,48);
+  ctx.fillStyle=INK;ctx.font=`700 30px ${FONT}`;ctx.fillText(fmtAmt(v.amt),62,yb+2,226);
+  ctx.fillStyle=INK;ctx.font=`600 22px ${FONT}`;ctx.fillText(v.words,320,yb,W-370);ul(320,W-50,yb);
+  // mode
+  yb+=48;
+  x=lab('ચુકવણી:',50,yb);val(v.mode,x,yb,260);
+  if(v.remarks){const rx=lab('રિમાર્ક્સ:',430,yb);val(v.remarks,rx,yb,W-50-rx)}
+  // footer
+  const fy=H-62;
+  ctx.fillStyle=T;ctx.font=`600 21px ${FONT}`;ctx.textAlign='right';
+  ctx.strokeStyle=L;ctx.beginPath();ctx.moveTo(W-330,fy-8);ctx.lineTo(W-50,fy-8);ctx.stroke();
+  ctx.fillStyle=INK;ctx.font=`600 24px ${FONT}`;ctx.textAlign='center';ctx.fillText(v.collector,W-190,fy-16,270);
+  ctx.fillStyle=T;ctx.font=`400 20px ${FONT}`;ctx.fillText('વસૂલ કરનારની સહી',W-190,fy+16);
+  ctx.textAlign='left';ctx.fillStyle='#7a847a';ctx.font=`400 17px ${FONT}`;ctx.fillText('આભાર! અલ્લાહ આપની ખિદમત કબૂલ ફરમાવે.',50,fy+16);
+  if(v.tag){ctx.fillStyle='#436161';ctx.font=`400 19px ${FONT}`;ctx.fillText('ચકાસણી કોડ: '+v.tag,50,fy-14)}
+  ctx.restore();
+}
+async function refresh(){
+  $('out').hidden=true;
+  $('monthsTxt').textContent=monthsText()||'કોઈ મહિનો પસંદ નથી';
+  const v=vals(),n=++TAGN;
+  draw($('cv').getContext('2d'),v);
+  v.tag=await tagOf(v);
+  if(n===TAGN&&v.tag)draw($('cv').getContext('2d'),v);
+}
+
+/* ---- state ---- */
+const CFG={org:'સુન્ની વ્હોરા મોટી જમાત – રાધનપુર',sub:'અમદાવાદ કલેક્શન કમિટી',purpose:'માસિક સભ્ય ફી, મહિનો',prefix:''};
+function reset(){
+  $('out').hidden=true;$('name').value='';$('phone').value='';$('remarks').value='';sel.clear();
+  const t=new Date(),iso=new Date(t-t.getTimezoneOffset()*6e4).toISOString();
+  $('date').value=iso.slice(0,10);
+  const k=iso.slice(0,7);sel.add(k);$('year').value=['2026','2027','2028'].includes(k.slice(0,4))?k.slice(0,4):'2026';
+  $('amount').value=100;$('words').value=amtWords(100);
+  $('no').value=CFG.prefix;buildChips();refresh();
+}
+function init(){
+  for(let i=2026;i<=2028;i++){const o=document.createElement('option');o.value=o.textContent=i;$('year').appendChild(o)}
+  reset();
+}
+async function tryUnlock(raw,remember){
+  const code=normCode(raw);
+  const e=ROSTER.find(r=>r.id===code.slice(0,2));
+  if(!e||code.length!==12)return false;
+  const k=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+  const salt=Uint8Array.from(e.salt.match(/../g).map(x=>parseInt(x,16)));
+  const h=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:150000,salt},k,256));
+  if(h!==e.h)return false;
+  ME=e;CODE=code;
+  $('collector').value=e.n;
+  $('lock').hidden=true;$('app').hidden=false;
+  LS.set('amd_code',remember?code:'');
+  reset();
+  return true;
+}
+let tries=0;
+$('unlock').onclick=async()=>{
+  const m=$('lockMsg');m.textContent='ચકાસી રહ્યા છીએ…';
+  try{
+    if(tries>=3)await new Promise(r=>setTimeout(r,Math.min(tries,10)*1000));
+    if(await tryUnlock($('code').value,$('remember').checked)){$('code').value='';m.textContent='';return}
+    tries++;m.textContent='કોડ ખોટો છે. ફરી પ્રયત્ન કરો.';
+  }catch(e){m.textContent='આ બ્રાઉઝરમાં સુરક્ષિત ચકાસણી શક્ય નથી. Chrome અથવા Safari માં ખોલો.'}
+};
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
+$('lockBtn').onclick=()=>{ME=null;CODE='';LS.set('amd_code','');$('name').value='';$('phone').value='';$('collector').value='';$('app').hidden=true;$('lock').hidden=false;$('code').value='';$('lockMsg').textContent=''};
+$('vgo').onclick=async()=>{
+  const r=$('vres'),code=normCode($('vcode').value),e=ROSTER.find(x=>x.id===code.slice(0,2));
+  if(!e||code.length!==12){r.textContent='કોડ ખોટો અથવા અધૂરો છે.';return}
+  try{
+    const t=await tagCalc(code,$('vno').value.trim(),$('vname').value.trim(),$('vamt').value,$('vdate').value.trim());
+    const given=normCode($('vtag').value);
+    r.textContent=(t.replace('-','')===given)?'✔ સાચી રસીદ – '+e.n+' ના કોડથી બનેલી છે.':'✘ મેળ ખાતો નથી – રસીદ બદલાયેલી/નકલી હોઈ શકે, અથવા વિગત કે કોડ ખોટો છે.';
+  }catch(x){r.textContent='આ બ્રાઉઝરમાં ચકાસણી શક્ય નથી.'}
+};
+['name','date','no','words','mode','remarks'].forEach(id=>{$(id).addEventListener('input',refresh);$(id).addEventListener('change',refresh)});
+$('amount').addEventListener('input',()=>{$('words').value=amtWords(Number($('amount').value)||0);refresh()});
+$('year').addEventListener('change',buildChips);
+$('next').onclick=()=>reset();
+
+/* ---- PDF / share ---- */
+async function blob(){
+  try{await document.fonts.load('600 25px "Noto Sans Gujarati"','રસીદ શ્રી')}catch(e){}
+  const c=document.createElement('canvas');c.width=W*K;c.height=H*K;const v0=vals();v0.tag=await tagOf(v0);LASTV=v0;draw(c.getContext('2d'),v0);
+  const pdf=new jspdf.jsPDF({unit:'in',format:[6,6*H/W],orientation:'landscape'});
+  LASTIMG=c.toDataURL('image/jpeg',0.92);pdf.addImage(LASTIMG,'JPEG',0,0,6,6*H/W);
+  return pdf.output('blob');
+}
+const fname=()=>(($('no').value+'_'+$('name').value).replace(/[\\\/:*?"<>|\s]+/g,'_'))+'.pdf';
+async function save(b,n){
+  let d=null;try{d=await claude.use('downloads')}catch(e){}
+  if(d){await d.save({filename:n,data:b});return}
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)
+}
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function dataUrlToFile(u,name,type){
+  const bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return new File([a],name,{type});
+}
+function canShareFile(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}}
+function showOut(b,n){
+  OUTB=b;OUTN=n;
+  try{if(OUTURL)URL.revokeObjectURL(OUTURL)}catch(e){}
+  OUTURL=URL.createObjectURL(b);
+  OUTF=new File([b],n,{type:'application/pdf'});
+  try{OUTIMG=dataUrlToFile(LASTIMG,n.replace(/\.pdf$/i,'')+'.jpg','image/jpeg')}catch(e){OUTIMG=null}
+  const v=LASTV||{};
+  let d=($('phone').value||'').replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;
+  const msg='અસ્સલામુ અલયકુમ '+(v.name||'')+',\nરસીદ નં. '+(v.no||'')+' – '+fmtAmt(v.amt)+' ('+(v.months||'')+') પ્રાપ્ત થયા.\nતારીખ: '+(v.date||'')+(v.tag?'\nચકાસણી કોડ: '+v.tag:'')+'\nઆભાર.\n— '+(v.org||'')+', '+(v.orgSub||'');
+  $('openPdf').href=OUTURL;$('outWa').href='https://wa.me/'+d+'?text='+encodeURIComponent(msg);
+  $('outName').textContent=n;$('outImg').src=LASTIMG;$('outMsg').textContent='';$('out').hidden=false;
+  try{$('out').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
+}
+async function doShare(f,title){
+  const m=$('outMsg');
+  if(!f||!canShareFile(f)){m.textContent='આ ફોનમાં આ રીતે શેર શક્ય નથી (share='+(navigator.share?'હા':'ના')+', canShare='+(navigator.canShare?'હા':'ના')+'). બીજા બટન વાપરો.';return}
+  m.textContent='શેર ખુલી રહ્યું છે…';
+  try{await navigator.share({files:[f],title});m.textContent=''}
+  catch(e){if(e&&e.name==='AbortError'){m.textContent='';return}m.textContent='શેર થઈ શક્યું નથી ('+((e&&e.name)||'error')+'). બીજા બટન વાપરો.'}
+}
+$('outShare').onclick=()=>doShare(OUTF,OUTN);
+$('outImgShare').onclick=()=>doShare(OUTIMG,OUTN);
+function ok(){
+  if(!ME||!CODE){$('status').textContent='પહેલા કોડથી અનલૉક કરો.';return false}
+  if(!$('name').value.trim()){$('status').textContent='પહેલા સભ્યનું નામ લખો.';return false}
+  if($('no').value.trim()===''||$('no').value.trim()===CFG.prefix){$('status').textContent='રસીદ નંબર લખો (દા.ત. '+CFG.prefix+'15).';return false}
+  if(!sel.size){$('status').textContent='ઓછામાં ઓછો એક મહિનો પસંદ કરો.';return false}
+  if(!(Number($('amount').value)>0)){$('status').textContent='રકમ લખો.';return false}
+  if(typeof jspdf==='undefined'){$('status').textContent='PDF લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ ચેક કરી પેજ રીલોડ કરો.';return false}
+  return true;
+}
+$('dl').onclick=async()=>{if(!ok())return;$('status').textContent='PDF બની રહી છે…';
+  try{const b=await blob();if(isIOS){showOut(b,fname());$('status').textContent='PDF તૈયાર છે – નીચેના બટનથી સેવ/શેર કરો.';return}await save(b,fname());$('status').textContent='PDF સેવ થઈ ગઈ.'}catch(e){console.error(e);$('status').textContent=(e&&e.code==='declined')?'સેવ રદ કર્યું.':'PDF બનાવી શકાઈ નથી: '+((e&&e.message)||e)}};
+$('share').onclick=async()=>{if(!ok())return;$('status').textContent='તૈયાર થઈ રહ્યું છે…';
+  try{
+    const b=await blob(),v=vals(),f=new File([b],fname(),{type:'application/pdf'});
+    const msg=`અસ્સલામુ અલયકુમ ${v.name},\nરસીદ નં. ${v.no} – ${fmtAmt(v.amt)} (${v.months}) પ્રાપ્ત થયા. આભાર.\n— ${v.org}, ${v.orgSub}`;
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],text:msg,title:f.name});$('status').textContent='શેર થઈ ગઈ.';return}catch(e){if(e&&e.name==='AbortError'){$('status').textContent='';return}}
+    }
+    if(isIOS){showOut(b,f.name);$('status').textContent='PDF તૈયાર છે – નીચે "શેર કરો" દબાવી WhatsApp પસંદ કરો.';return}
+    await save(b,f.name);
+    let d=$('phone').value.replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;
+    window.open(`https://wa.me/${d}?text=${encodeURIComponent(msg)}`,'_blank');
+    $('status').textContent='PDF ડાઉનલોડ થઈ. ખુલેલી WhatsApp ચેટમાં તેને જોડો.';
+  }catch(e){console.error(e);if(!(e&&e.code==='declined'))$('status').textContent='શેર કરી શકાયું નથી: '+((e&&e.message)||e)}};
+
+init();
+{const saved=LS.get('amd_code','');if(saved)tryUnlock(saved,true).then(o=>{if(!o)LS.set('amd_code','')}).catch(()=>{})}
+document.fonts&&document.fonts.ready.then(refresh);
+document.fonts&&document.fonts.load('600 25px "Noto Sans Gujarati"','રસીદ શ્રી').then(refresh).catch(()=>{});
+</script>
+</body>
+</html>
